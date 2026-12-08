@@ -54,6 +54,9 @@ struct TilePlan {
 };
 void gate_up_tile(const Experts& e, const TilePlan& p, const float* x, int rows, uint16_t* xh, uint16_t* h, void* stream);
 void down_tile(const Experts& e, const TilePlan& p, const uint16_t* h, float* y, void* stream);
+/// Whether the tile kernels run as built for sm_90+ (TMA) on the current card. Below sm_90 they run too (mbarrier
+/// test_wait, no async-proxy fences) but slower than the grouped path, so a caller keeps such a card on the grouped path.
+bool tile_native();
 
 /// resid[t][c] (BF16) = resid[t][c] + sum_k wgt[t][k] y[t * n_used + k][c] + sigmoid(sgate[t * ld]) shared[t][c], in fp32,
 /// rounded once.

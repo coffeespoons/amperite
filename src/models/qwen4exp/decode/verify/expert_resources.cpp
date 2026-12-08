@@ -31,6 +31,7 @@ namespace basalt::core {
 
 bool Verifier::tile_layer(int64_t l) const {
     if (!ar_on() || g_ == nullptr || g_->dense() || l < 0) return false;
+    if (!basalt::kernels::moe::tile_native()) return false;   // below sm_90 the grouped path is faster (moe_ffn.hpp)
     const auto& lay = basalt::kernels::cpu::expert_layout();
     if (!lay.native || (size_t) l >= lay.fmt.size()) return false;
     const auto& f = lay.fmt[(size_t) l];

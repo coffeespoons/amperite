@@ -13,6 +13,7 @@
 #include <cuda_fp16.h>
 #include <cuda_runtime.h>
 
+#include <atomic>
 #include <cstdlib>
 
 namespace basalt::kernels::moe {
@@ -115,6 +116,25 @@ void check_shape(const Experts& e, const TilePlan& p, const char* what) {
 }
 
 }  // namespace
+
+bool tile_native() {
+    static std::atomic<int> ok[64];
+    int dev = 0;
+    if (cudaGetDevice(&dev) != cudaSuccess || dev < 0 || dev >= 64) { cudaGetLastError(); return false; }
+    int okv = ok[dev].load(std::memory_order_acquire);
+    if (okv == 0) {
+        int major = 0;
+        cudaFuncAttributes fa{};
+        const bool code = cudaDeviceGetAttribute(&major, cudaDevAttrComputeCapabilityMajor, dev) == cudaSuccess &&
+                          major >= 9 &&
+                          cudaFuncGetAttributes(&fa, xt::gate_up_tma<kHidden, GateUp>) == cudaSuccess && fa.ptxVersion >= 90 &&
+                          fa.binaryVersion >= 90;
+        cudaGetLastError();
+        okv = code ? 1 : 2;
+        ok[dev].store(okv, std::memory_order_release);
+    }
+    return okv == 1;
+}
 
 void gate_up_tile(const Experts& e, const TilePlan& p, const float* x, int rows, uint16_t* xh, uint16_t* h, void* stream) {
     if (p.pairs <= 0) return;
