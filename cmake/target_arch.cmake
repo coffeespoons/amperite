@@ -15,13 +15,23 @@ if(_basalt_cuda_arch_default)
   set(CMAKE_CUDA_ARCHITECTURES 86 CACHE STRING "CUDA architectures" FORCE)
 endif()
 # Each entry must be the supported architecture; the kernels use its instructions and nothing else is tested.
+# sm80-experimental: -DCMAKE_CUDA_ARCHITECTURES=80 builds for GA100 (A100, A30, CMP 170HX) instead, unofficially and
+# untuned; one compute capability per build, and the default stays 86.
+set(_basalt_cc "")
 foreach(_a IN LISTS CMAKE_CUDA_ARCHITECTURES)
   string(REGEX REPLACE "-(real|virtual)$" "" _base "${_a}")
-  if(NOT _base MATCHES "^86$")
-    message(FATAL_ERROR "CMAKE_CUDA_ARCHITECTURES is '${CMAKE_CUDA_ARCHITECTURES}': Amperite builds for compute capability 8.6 only")
+  if(NOT _base MATCHES "^(86|80)$")
+    message(FATAL_ERROR "CMAKE_CUDA_ARCHITECTURES is '${CMAKE_CUDA_ARCHITECTURES}': Amperite builds for compute capability 8.6 (or, on this branch, 8.0)")
   endif()
+  if(_basalt_cc AND NOT _basalt_cc STREQUAL _base)
+    message(FATAL_ERROR "CMAKE_CUDA_ARCHITECTURES is '${CMAKE_CUDA_ARCHITECTURES}': one compute capability per build")
+  endif()
+  set(_basalt_cc "${_base}")
 endforeach()
-set(BASALT_CUDA_CC 86)
+set(BASALT_CUDA_CC ${_basalt_cc})
+if(BASALT_CUDA_CC EQUAL 80)
+  message(WARNING "basalt: experimental sm_80 build (GA100): untested upstream, kernels tuned for sm_86")
+endif()
 add_compile_definitions(BASALT_CUDA_CC=${BASALT_CUDA_CC})
 # CMake's finder looks in lib/x64 on Windows (3.31), and CUDA's windows-arm64 packages lay their import libraries in
 # lib/arm64 beside it, so name the directory when the toolkit has one. A caller that named it is left alone.

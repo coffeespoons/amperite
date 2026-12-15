@@ -10,8 +10,8 @@
 
 namespace basalt::core {
 
-inline constexpr int kCudaCCMajor = 8;
-inline constexpr int kCudaCCMinor = 6;
+inline constexpr int kCudaCCMajor = BASALT_CUDA_CC / 10;   // 8.6, or 8.0 on the sm80-experimental build
+inline constexpr int kCudaCCMinor = BASALT_CUDA_CC % 10;
 inline constexpr int kCudaCC = kCudaCCMajor * 10 + kCudaCCMinor;
 static_assert(basalt::cuda_target::supports(kCudaCCMajor, kCudaCCMinor));
 
